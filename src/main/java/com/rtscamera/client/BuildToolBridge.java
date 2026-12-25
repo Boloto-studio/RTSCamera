@@ -143,6 +143,34 @@ public final class BuildToolBridge
         }
     }
 
+    /**
+     * Where a direct child of the window is drawn, in GUI-scaled screen coordinates: x, y, width, height.
+     * Null if it is missing, hidden or the position is unknown.
+     */
+    public static double @Nullable [] paneBounds(final BOScreen screen, final String id)
+    {
+        final Pane pane = screen.getWindow().findPaneByID(id);
+        if (pane == null || !pane.isVisible())
+        {
+            return null;
+        }
+        try
+        {
+            final double mcScale = SCREEN_MC_SCALE.getDouble(screen);
+            final double scale = SCREEN_RENDER_SCALE.getDouble(screen) / mcScale;
+            final int padding = VIEW_PADDING.getInt(screen.getWindow());
+            return new double[] {
+              SCREEN_X.getDouble(screen) / mcScale + (pane.getX() + padding) * scale,
+              SCREEN_Y.getDouble(screen) / mcScale + (pane.getY() + padding) * scale,
+              pane.getWidth() * scale,
+              pane.getHeight() * scale};
+        }
+        catch (final ReflectiveOperationException | RuntimeException e)
+        {
+            return null;
+        }
+    }
+
     /** Hides a pane of the window by id, if present (e.g. Structurize's placement tip). */
     public void hidePane(final String id)
     {

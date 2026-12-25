@@ -1,12 +1,14 @@
 package com.rtscamera.client;
 
 import com.ldtteam.blockui.BOScreen;
+import com.ldtteam.blockui.controls.Text;
 import com.minecolonies.api.colony.IColonyView;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
@@ -24,6 +26,9 @@ public final class RtsHud
     private static final int MUTED = 0x9A9A9A;
     private static final int PAD = 6;
     private static final int COLUMN_GAP = 12;
+    private static final int HINT_WIDTH = 130;
+    /** Structurize's label with the style and folder, e.g. "Medieval Oak/fundamentals". */
+    private static final String STYLE_NAME_ID = "tree";
 
     /** Control rows: translation key prefix; each has ".key" and ".action". */
     private static final List<String> CONTROLS = List.of(
@@ -105,6 +110,43 @@ public final class RtsHud
             graphics.drawString(font, key, x + PAD + keyWidth - font.width(key), rowY, KEY);
             graphics.drawString(font, Component.translatable("rtscamera.control." + id + ".action"), x + PAD + keyWidth + COLUMN_GAP, rowY, TEXT);
             rowY += rowHeight;
+        }
+    }
+
+    /** A dark strip behind the build tool's style name, which is white and gets lost on snow or sand. */
+    public static void renderStyleNameBackground(final BOScreen screen, final GuiGraphics graphics)
+    {
+        final double[] area = BuildToolBridge.paneBounds(screen, STYLE_NAME_ID);
+        if (area == null || !(screen.getWindow().findPaneByID(STYLE_NAME_ID) instanceof final Text label)
+              || label.getText() == null || label.getText().getString().isBlank())
+        {
+            return;
+        }
+        final double scale = area[3] / label.getHeight();
+        final double textWidth = Math.min(area[2], Minecraft.getInstance().font.width(label.getText()) * label.getTextScale() * scale);
+        panel(graphics, (int) area[0] - 4, (int) area[1] - 2, (int) Math.ceil(textWidth) + 8, (int) Math.ceil(area[3]) + 3);
+    }
+
+    /** Explains the RTS button while the mouse is on it. Drawn above the button, so it never covers the confirm button. */
+    public static void renderButtonHint(final BOScreen screen, final GuiGraphics graphics, final String buttonId, final double mouseX, final double mouseY)
+    {
+        final double[] area = BuildToolBridge.paneBounds(screen, buttonId);
+        if (area == null || mouseX < area[0] || mouseY < area[1] || mouseX >= area[0] + area[2] || mouseY >= area[1] + area[3])
+        {
+            return;
+        }
+        final Font font = Minecraft.getInstance().font;
+        final List<FormattedCharSequence> lines = font.split(Component.translatable("rtscamera.gui.button.tooltip"), HINT_WIDTH);
+        final int width = lines.stream().mapToInt(font::width).max().orElse(0) + PAD * 2;
+        final int height = lines.size() * (font.lineHeight + 1) + PAD * 2 - 2;
+        final int x = (int) (area[0] + area[2]) - width;
+        final int y = (int) area[1] - height - 6;
+        panel(graphics, x, y, width, height);
+        int lineY = y + PAD;
+        for (final FormattedCharSequence line : lines)
+        {
+            graphics.drawString(font, line, x + PAD, lineY, TEXT);
+            lineY += font.lineHeight + 1;
         }
     }
 

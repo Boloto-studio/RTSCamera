@@ -2,7 +2,6 @@ package com.rtscamera.client;
 
 import com.ldtteam.blockui.Alignment;
 import com.ldtteam.blockui.BOScreen;
-import com.ldtteam.blockui.PaneBuilders;
 import com.ldtteam.blockui.controls.Button;
 import com.ldtteam.blockui.controls.ButtonHandler;
 import com.ldtteam.blockui.controls.ButtonImage;
@@ -80,6 +79,7 @@ public final class ClientEvents
         button.setImage(BUTTON_TEXTURE, false);
         button.setText(buttonLabel());
         button.setTextColor(ChatFormatting.BLACK.getColor());
+        button.setTextHoverColor(ChatFormatting.DARK_GRAY.getColor());
         button.setTextAlignment(Alignment.MIDDLE);
         button.setTextRenderBox(BUTTON_WIDTH, BUTTON_HEIGHT);
         button.setHandler(b -> {
@@ -93,9 +93,7 @@ public final class ClientEvents
             }
             button.setText(buttonLabel());
         });
-        // Must be added before attaching the tooltip: BlockUI requires the hover pane to already belong to a window
         window.addChild(button);
-        PaneBuilders.singleLineTooltip(Component.translatable("rtscamera.gui.button.tooltip"), button);
         takeOverManipulationButtons(window);
     }
 
@@ -153,6 +151,7 @@ public final class ClientEvents
             {
                 button.setText(label);
             }
+            RtsHud.renderStyleNameBackground(screen, event.getGuiGraphics());
         }
     }
 
@@ -302,6 +301,10 @@ public final class ClientEvents
         if (RtsController.isSessionScreen(event.getScreen()))
         {
             RtsHud.render((BOScreen) event.getScreen(), event.getGuiGraphics());
+        }
+        if (event.getScreen() instanceof final BOScreen screen && BuildToolBridge.supports(screen.getWindow()))
+        {
+            RtsHud.renderButtonHint(screen, event.getGuiGraphics(), BUTTON_ID, event.getMouseX(), event.getMouseY());
         }
     }
 
