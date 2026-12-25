@@ -15,14 +15,19 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
@@ -371,8 +376,25 @@ public final class RtsController
           look.z() + up.z() * u - left.z() * r).normalize();
 
         final BlockHitResult hit = session.camera.level().clip(
-          new ClipContext(origin, origin.add(dir.scale(PICK_RANGE)), ClipContext.Block.OUTLINE, ClipContext.Fluid.NONE, session.camera));
+          new GroundClipContext(origin, origin.add(dir.scale(PICK_RANGE)), session.camera));
         return hit.getType() == HitResult.Type.MISS ? null : hit;
+    }
+
+    /** Ray that passes through trees and plants, so buildings land on the ground instead of in the treetops. */
+    private static final class GroundClipContext extends ClipContext
+    {
+        GroundClipContext(final Vec3 from, final Vec3 to, final Entity entity)
+        {
+            super(from, to, Block.OUTLINE, Fluid.NONE, entity);
+        }
+
+        @Override
+        public VoxelShape getBlockShape(final BlockState state, final BlockGetter level, final BlockPos pos)
+        {
+            return state.is(BlockTags.LEAVES) || state.is(BlockTags.LOGS) || state.canBeReplaced()
+                     ? Shapes.empty()
+                     : super.getBlockShape(state, level, pos);
+        }
     }
 
     /**

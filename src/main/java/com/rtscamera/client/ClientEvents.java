@@ -3,6 +3,8 @@ package com.rtscamera.client;
 import com.ldtteam.blockui.Alignment;
 import com.ldtteam.blockui.BOScreen;
 import com.ldtteam.blockui.PaneBuilders;
+import com.ldtteam.blockui.controls.Button;
+import com.ldtteam.blockui.controls.ButtonHandler;
 import com.ldtteam.blockui.controls.ButtonImage;
 import com.ldtteam.blockui.views.BOWindow;
 import com.ldtteam.structurize.client.ModKeyMappings;
@@ -94,6 +96,39 @@ public final class ClientEvents
         // Must be added before attaching the tooltip: BlockUI requires the hover pane to already belong to a window
         window.addChild(button);
         PaneBuilders.singleLineTooltip(Component.translatable("rtscamera.gui.button.tooltip"), button);
+        takeOverManipulationButtons(window);
+    }
+
+    /**
+     * Structurize's on-screen buttons move relative to the player and rotate around the hut block.
+     * In RTS mode they do the same as our keys: follow the camera and keep the building's centre in place.
+     */
+    private static void takeOverManipulationButtons(final BOWindow window)
+    {
+        takeOver(window, "up", () -> moveBuilding(RtsController.cameraFacing()));
+        takeOver(window, "down", () -> moveBuilding(RtsController.cameraFacing().getOpposite()));
+        takeOver(window, "left", () -> moveBuilding(RtsController.cameraFacing().getCounterClockWise()));
+        takeOver(window, "right", () -> moveBuilding(RtsController.cameraFacing().getClockWise()));
+        takeOver(window, "rotateRight", () -> rotateBuilding(Rotation.CLOCKWISE_90));
+        takeOver(window, "rotateLeft", () -> rotateBuilding(Rotation.COUNTERCLOCKWISE_90));
+        takeOver(window, "mirror", ClientEvents::mirrorBuilding);
+    }
+
+    private static void takeOver(final BOWindow window, final String id, final Runnable rtsAction)
+    {
+        if (window.findPaneByID(id) instanceof final Button button && window instanceof final ButtonHandler original)
+        {
+            button.setHandler(b -> {
+                if (RtsController.isSessionScreen(window.getScreen()))
+                {
+                    rtsAction.run();
+                }
+                else
+                {
+                    original.onButtonClicked(b);
+                }
+            });
+        }
     }
 
     private static Component buttonLabel()
